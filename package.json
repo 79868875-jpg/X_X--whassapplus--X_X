@@ -20,8 +20,9 @@
   },
   "homepage": "https://github.com/79868875-jpg/X_X--whassapplus--X_X#readme",
   "dependencies": {
-    "@whiskeysockets/baileys": "^7.0.0-rc14",
+    "@whiskeysockets/baileys": "7.0.0",
     "express": "^5.2.1",
-    "qrcode-terminal": "^0.12.0"
+    "qrcode-terminal": "^0.12.0",
+    "tesseract.js": "^7.0.0"
   }
 }
