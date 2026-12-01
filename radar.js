@@ -576,7 +576,8 @@
         const { state, saveCreds } = await useMultiFileAuthState('sesion_baileys_v3');
         
         const sock = makeWASocket({
-            logger: pino({ level: 'silent' }),
+    version: [2, 3000, 1056699981],
+    logger: pino({ level: 'silent' }),
             auth: state,
             browser: ['Ubuntu', 'Chrome', '110.0.5563.64'],
             syncFullHistory: true,
@@ -587,37 +588,35 @@
 
         sock.ev.on('creds.update', saveCreds);
 
-        // 📲 VINCULACIÓN POR CÓDIGO DE TEXTO (Pairing Code)
-        if (!sock.authState.creds.registered) {
-            setTimeout(async () => {
-                try {
-                    const numeroFormateado = MI_NUMERO_LIMPIO.replace(/[^0-9]/g, '');
-                    const codigo = await sock.requestPairingCode(numeroFormateado);
-                    console.log('\n==============================================');
-                    console.log(`🔑 TU CÓDIGO DE VINCULACIÓN ES: ${codigo}`);
-                    console.log('==============================================\n');
-                } catch (err) {
-                    console.error('Error al solicitar el código de vinculación:', err);
-                }
-            }, 5000);
-        }
+
 
         sock.ev.on('connection.update', (update) => {
-            const { connection, lastDisconnect } = update;
+            const { connection, lastDisconnect, qr } = update;
+
+if (qr) {
+    console.log('📲 ESCANEA EL QR PARA VINCULAR RADAR CUSCO');
+    require('qrcode-terminal').generate(qr, { small: true });
+}
             
             if (connection === 'close') {
-                const shouldReconnect = (lastDisconnect.error instanceof Boom) ? lastDisconnect.error.output.statusCode !== DisconnectReason.loggedOut : true;
-                if (shouldReconnect) setTimeout(iniciarBot, 3000);
-            } else if (connection === 'open') {
-                console.clear();
-                const zonaActivaNombre = modoTodos ? 'TODOS' : (ZONAS_CONFIG[zonaPrioritaria]?.nombre || 'ZONA');
-                console.log('==============================================');
-                console.log('✅ RADAR CUSCO - OPERATIVO Y VINCULADO');
-                console.log(`🎯 Zona Activa: ${zonaActivaNombre}`);
-                console.log('==============================================\n');
-            }
-        });
 
+    const shouldReconnect = (lastDisconnect.error instanceof Boom)
+        ? lastDisconnect.error.output.statusCode !== DisconnectReason.loggedOut
+        : true;
+
+    if (shouldReconnect) setTimeout(iniciarBot, 3000);
+
+} else if (connection === 'open') {
+    console.clear();
+
+    const zonaActivaNombre = modoTodos ? 'TODOS' : (ZONAS_CONFIG[zonaPrioritaria]?.nombre || 'ZONA');
+
+    console.log('==============================================');
+    console.log('✅ RADAR CUSCO - OPERATIVO Y VINCULADO');
+    console.log(`🎯 Zona Activa: ${zonaActivaNombre}`);
+    console.log('==============================================\n');
+}
+}); 
         sock.ev.on('messages.upsert', async (m) => {
             if (m.type !== 'notify') return;
             
