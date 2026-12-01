@@ -595,9 +595,10 @@
 
 if (qr) {
     console.log('📲 ESCANEA EL QR PARA VINCULAR RADAR CUSCO');
-    require('qrcode-terminal').generate(qr, { small: true });
-}
-            
+    qrcode.generate(qr, { small: true }, (imagen) => {
+        console.log(imagen);
+    });
+}      
             if (connection === 'close') {
 
     const shouldReconnect = (lastDisconnect.error instanceof Boom)
