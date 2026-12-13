@@ -664,64 +664,45 @@
 
     // 🚀 NÚCLEO PRINCIPAL
 
-let pidiendoCodigo = false;
-
-    async function iniciarBot() {
-        const { state, saveCreds } = await useMultiFileAuthState('sesion_baileys_v5');
+async function iniciarBot() {
+        const { state, saveCreds } = await useMultiFileAuthState('sesion_baileys_limpia');
         const { version } = await fetchLatestBaileysVersion();
-        
+
         const sock = makeWASocket({
             version,
             logger: pino({ level: 'silent' }),
             auth: state,
-            printQRInTerminal: false,
-            browser: ['Ubuntu', 'Chrome', '20.0.04'],
+            browser: ['Ubuntu', 'Chrome', '110.0.5563.64'],
             syncFullHistory: false,
             markOnlineOnConnect: true,
-            connectTimeoutMs: 60000,
-            defaultQueryTimeoutMs: undefined
+            connectTimeoutMs: 60000
         });
 
         sock.ev.on('creds.update', saveCreds);
 
-        sock.ev.on('connection.update', async (update) => {
+        sock.ev.on('connection.update', (update) => {
             const { connection, lastDisconnect, qr } = update;
 
-            if (qr && !sock.authState.creds.registered && !pidiendoCodigo) {
-                pidiendoCodigo = true;
-                try {
-                    const code = await sock.requestPairingCode(MI_NUMERO_LIMPIO);
-                    console.log('==============================================');
-                    console.log('🔑 CÓDIGO DE VINCULACIÓN RADAR CUSCO:', code);
-                    console.log('==============================================');
-                } catch (err) {
-                    pidiendoCodigo = false;
-                    console.error('Error al solicitar código de vinculación:', err.message);
-                }
+            if (qr) {
+                console.log('📲 ESCANEA ESTE QR EN WHATSAPP:');
+                qrcode.generate(qr, { small: true }, (imagen) => {
+                    console.log(imagen);
+                });
             }
 
             if (connection === 'close') {
-                pidiendoCodigo = false;
-                const statusCode = (lastDisconnect?.error instanceof Boom)
-                    ? lastDisconnect.error.output?.statusCode
-                    : 0;
-                const shouldReconnect = statusCode !== DisconnectReason.loggedOut;
-
-                if (shouldReconnect) {
-                    setTimeout(iniciarBot, 5000);
-                }
+                const shouldReconnect = (lastDisconnect?.error instanceof Boom)
+                    ? lastDisconnect.error.output.statusCode !== DisconnectReason.loggedOut
+                    : true;
+                if (shouldReconnect) setTimeout(iniciarBot, 3000);
             } else if (connection === 'open') {
-                pidiendoCodigo = false;
-                console.clear();
-
                 const zonaActivaNombre = modoTodos ? 'TODOS' : (ZONAS_CONFIG[zonaPrioritaria]?.nombre || 'ZONA');
-
                 console.log('==============================================');
                 console.log('✅ RADAR CUSCO - OPERATIVO Y VINCULADO');
                 console.log(`🎯 Zona Activa: ${zonaActivaNombre}`);
                 console.log('==============================================\n');
             }
-        }); 
+        });
         sock.ev.on('messages.upsert', async (m) => {
             if (m.type !== 'notify') return;
             
